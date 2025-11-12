@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mqtt-prometheus-exporter
+  namespace: home-sensors
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: mqtt-prometheus-exporter
+  template:
+    metadata:
+      labels:
+        app: mqtt-prometheus-exporter
+    spec:
+      imagePullSecrets:
+        - name: ghcr-kj800x
+      containers:
+        - name: mqtt-prometheus-exporter
+          image: ghcr.io/kj800x/mqtt-prometheus:commit-$SHA
+          command: ["/bin/sh", "-c", "node lib/index.js"]
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: MQTT_HOST
+              value: "mosquitto.mosquitto.svc.cluster.local"
+            - name: MQTT_PORT
+              value: "1883"
+            - name: METRICS_PORT
+              value: "9100"
+          ports:
+            - containerPort: 9100
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 9100
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          workingDir: "/app"
